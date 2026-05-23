@@ -1,0 +1,101 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helper Functions ---
+    
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Entity Validations ---
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['createdAt']) &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 256)) &&
+             data.createdAt is number;
+    }
+
+    function isValidTrade(data) {
+      return data.keys().hasAll(['userId', 'date', 'pair', 'type', 'amount', 'createdAt']) &&
+             data.userId == request.auth.uid &&
+             data.date is string && data.date.size() == 10 &&
+             data.pair is string && data.pair.size() <= 64 &&
+             data.type in ['profit', 'loss'] &&
+             data.amount is number && data.amount >= 0 &&
+             data.createdAt is number &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 5000)) &&
+             (!('images' in data) || (data.images is list && data.images.size() <= 10)) &&
+             (!('symbol' in data) || (data.symbol is string)) &&
+             (!('side' in data) || (data.side in ['long', 'short'])) &&
+             (!('status' in data) || (data.status in ['open', 'closed']));
+    }
+
+    function isValidTarget(data) {
+      return data.keys().hasAll(['userId', 'type', 'month', 'amount', 'createdAt']) &&
+             data.userId == request.auth.uid &&
+             data.type in ['daily', 'monthly'] &&
+             data.month is string && data.month.size() == 7 &&
+             data.amount is number && data.amount >= 0 &&
+             data.createdAt is number &&
+             (!('savedAmount' in data) || (data.savedAmount is number && data.savedAmount >= 0));
+    }
+
+    // --- Collections ---
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(incoming());
+      allow update: if isOwner(userId) && 
+                      isValidUser(incoming()) && 
+                      incoming().createdAt == existing().createdAt;
+    }
+
+    match /trades/{tradeId} {
+      allow get: if isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      
+      allow create: if isSignedIn() && isValidTrade(incoming());
+      
+      allow update: if isSignedIn() && 
+                      existing().userId == request.auth.uid &&
+                      isValidTrade(incoming()) &&
+                      incoming().userId == existing().userId &&
+                      incoming().createdAt == existing().createdAt;
+      
+      allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+    }
+
+    match /targets/{targetId} {
+      allow get: if isSignedIn() && existing().userId == request.auth.uid;
+      allow list: if isSignedIn() && resource.data.userId == request.auth.uid;
+      
+      allow create: if isSignedIn() && isValidTarget(incoming());
+      
+      allow update: if isSignedIn() && 
+                      existing().userId == request.auth.uid &&
+                      isValidTarget(incoming()) &&
+                      incoming().userId == existing().userId &&
+                      incoming().createdAt == existing().createdAt;
+      
+      allow delete: if isSignedIn() && existing().userId == request.auth.uid;
+    }
+  }
+}

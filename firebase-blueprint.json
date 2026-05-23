@@ -1,0 +1,63 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile and settings",
+      "type": "object",
+      "properties": {
+        "displayName": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "currency": { "type": "string", "description": "Preferred display currency" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["email", "createdAt"]
+    },
+    "Trade": {
+      "title": "Trade",
+      "description": "A single trading journal entry",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "date": { "type": "string", "description": "YYYY-MM-DD" },
+        "time": { "type": "string", "description": "HH:MM" },
+        "pair": { "type": "string" },
+        "margin": { "type": "string" },
+        "type": { "type": "string", "enum": ["profit", "loss"] },
+        "amount": { "type": "number" },
+        "note": { "type": "string" },
+        "images": { "type": "array", "items": { "type": "string" } },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["userId", "date", "pair", "type", "amount", "createdAt"]
+    },
+    "Target": {
+      "title": "Target",
+      "description": "Trading targets for a specific period",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "type": { "type": "string", "enum": ["daily", "monthly"] },
+        "month": { "type": "string", "description": "YYYY-MM" },
+        "amount": { "type": "number" },
+        "savedAmount": { "type": "number", "description": "Amount saved towards the target" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["userId", "type", "month", "amount", "createdAt"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "User",
+      "description": "Private user profiles"
+    },
+    "trades/{tradeId}": {
+      "schema": "Trade",
+      "description": "Trading journal entries"
+    },
+    "targets/{targetId}": {
+      "schema": "Target",
+      "description": "User set targets"
+    }
+  }
+}
