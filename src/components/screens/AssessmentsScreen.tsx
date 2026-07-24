@@ -448,13 +448,20 @@ const wealthInitialState: WealthState = {
   primaryObjective: '',
 };
 
+function mergeWealthState(partial?: Partial<WealthState> | null): WealthState {
+  return {
+    ...wealthInitialState,
+    ...(partial ?? {}),
+  };
+}
+
 export default function AssessmentsScreen() {
   const savedSnapshot = readAssessmentSnapshot();
   const [assessmentOne, setAssessmentOne] = useState<Record<number, BinaryAnswer>>(() => savedSnapshot?.assessmentOne ?? makeBinaryState(binaryQuestionsOne));
   const [psychology, setPsychology] = useState<Record<number, ScaleAnswer>>(() => savedSnapshot?.psychology ?? makeScaleState(psychologySections.flatMap((section) => section.questions)));
   const [gambler, setGambler] = useState<Record<number, string>>(() => savedSnapshot?.gambler ?? {});
   const [mindset, setMindset] = useState<Record<number, BinaryAnswer>>(() => savedSnapshot?.mindset ?? makeBinaryState(mindsetQuestions));
-  const [wealth, setWealth] = useState<WealthState>(() => savedSnapshot?.wealth ?? wealthInitialState);
+  const [wealth, setWealth] = useState<WealthState>(() => mergeWealthState(savedSnapshot?.wealth));
   const [lastSavedAt, setLastSavedAt] = useState<Date | null>(() => savedSnapshot?.savedAt ? new Date(savedSnapshot.savedAt) : null);
 
   const overallReadiness = useMemo(() => {
@@ -820,7 +827,25 @@ export default function AssessmentsScreen() {
                   <ScoreBadge value={`${totalAllocation}%`} tone={totalAllocation === 100 ? 'emerald' : totalAllocation < 100 ? 'amber' : 'rose'} />
                 </div>
 
-                <div className="grid gap-4 md:grid-cols-2">
+                <div className={cn(
+                  'rounded-[24px] p-4 ring-1 transition-colors',
+                  totalAllocation === 100
+                    ? 'bg-emerald-500/10 ring-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+                    : totalAllocation === 0
+                      ? 'bg-slate-100 dark:bg-zinc-900 ring-slate-200 dark:ring-zinc-800 text-slate-500 dark:text-zinc-400'
+                      : 'bg-amber-500/10 ring-amber-500/20 text-amber-700 dark:text-amber-300'
+                )}>
+                  <p className="text-[10px] font-black uppercase tracking-[0.24em]">Allocation summary</p>
+                  <p className="mt-2 text-sm font-semibold leading-relaxed">
+                    {totalAllocation === 0
+                      ? 'Enter your allocation percentages below. The section is blank until the buckets are filled.'
+                      : totalAllocation === 100
+                        ? 'Your allocation is balanced and totals 100%.'
+                        : `Your allocation currently totals ${totalAllocation}%. Adjust the buckets until they reach 100%.`}
+                  </p>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                   <PercentField label="Trading Account" value={wealth.tradingAccount} onChange={(value) => setWealth((current) => ({ ...current, tradingAccount: value }))} />
                   <PercentField label="Emergency Fund" value={wealth.emergencyFund} onChange={(value) => setWealth((current) => ({ ...current, emergencyFund: value }))} />
                   <PercentField label="Long-Term Investments" value={wealth.longTermInvestments} onChange={(value) => setWealth((current) => ({ ...current, longTermInvestments: value }))} />
@@ -852,7 +877,7 @@ export default function AssessmentsScreen() {
               </div>
             </div>
 
-            <div className="space-y-6">
+            <div className="space-y-4">
               <div className="rounded-[30px] bg-slate-950 text-white p-6 space-y-5 overflow-hidden relative">
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,_rgba(255,255,255,0.14),_transparent_35%)]" />
                 <div className="relative space-y-2">
@@ -893,13 +918,6 @@ export default function AssessmentsScreen() {
                 <TextAreaField label="What is your primary financial objective next month?" value={wealth.primaryObjective} onChange={(value) => setWealth((current) => ({ ...current, primaryObjective: value }))} />
               </div>
 
-              <div className="rounded-[30px] bg-white dark:bg-zinc-900 p-5 ring-1 ring-black/[0.04] dark:ring-white/[0.04] shadow-sm space-y-4">
-                <h3 className="text-lg font-black text-slate-900 dark:text-white">Monthly reflection</h3>
-                <TextAreaField label="What was your smartest financial decision this month?" value={wealth.smartestDecision} onChange={(value) => setWealth((current) => ({ ...current, smartestDecision: value }))} />
-                <TextAreaField label="What financial mistake did you make?" value={wealth.financialMistake} onChange={(value) => setWealth((current) => ({ ...current, financialMistake: value }))} />
-                <TextAreaField label="What asset do you plan to buy or invest in next month?" value={wealth.nextAsset} onChange={(value) => setWealth((current) => ({ ...current, nextAsset: value }))} />
-                <TextAreaField label="What is your primary financial objective next month?" value={wealth.primaryObjective} onChange={(value) => setWealth((current) => ({ ...current, primaryObjective: value }))} />
-              </div>
             </div>
           </div>
         </AssessmentPanel>
