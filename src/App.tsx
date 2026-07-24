@@ -1,16 +1,17 @@
 import { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Home, Crosshair, Grid, Settings as SettingsIcon, Plus, Zap } from 'lucide-react';
+import { Home, Crosshair, Grid, Settings as SettingsIcon, Plus, Zap, ClipboardCheck } from 'lucide-react';
 import { cn } from './lib/utils';
 import { useSettings } from './hooks/useSettings';
 import TradesScreen from './components/screens/TradesScreen';
 import TargetScreen from './components/screens/TargetScreen';
 import StatisticsScreen from './components/screens/StatisticsScreen';
+import AssessmentsScreen from './components/screens/AssessmentsScreen';
 import SettingsScreen from './components/screens/SettingsScreen';
 import AddTradeFlow from './components/trades/AddTradeFlow';
 import AuthOverlay from './components/auth/AuthOverlay';
 
-type Tab = 'trades' | 'target' | 'stats' | 'settings';
+type Tab = 'trades' | 'target' | 'stats' | 'assessments' | 'settings';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<Tab>('trades');
@@ -22,6 +23,7 @@ export default function App() {
       case 'trades': return <TradesScreen />;
       case 'target': return <TargetScreen />;
       case 'stats': return <StatisticsScreen />;
+      case 'assessments': return <AssessmentsScreen />;
       case 'settings': return <SettingsScreen />;
     }
   };
@@ -51,7 +53,7 @@ export default function App() {
 
       {/* Floating Action Buttons */}
       {activeTab === 'trades' && (
-        <div className="fixed bottom-28 right-6 flex flex-col items-center space-y-4 z-40">
+        <div className="no-print fixed bottom-28 right-6 flex flex-col items-center space-y-4 z-40">
           <motion.button
             whileTap={{ scale: 0.9 }}
             whileHover={{ scale: 1.05 }}
@@ -71,7 +73,7 @@ export default function App() {
       )}
 
       {/* Bottom Navigation */}
-      <nav className="fixed bottom-6 left-6 right-6 h-20 glass rounded-[32px] flex items-center justify-around px-6 z-50 ring-1 ring-black/5 dark:ring-white/5">
+      <nav className="no-print fixed bottom-6 left-6 right-6 h-20 glass rounded-[32px] flex items-center justify-around px-6 z-50 ring-1 ring-black/5 dark:ring-white/5">
         <NavButton 
           active={activeTab === 'trades'} 
           onClick={() => setActiveTab('trades')} 
@@ -89,6 +91,12 @@ export default function App() {
           onClick={() => setActiveTab('stats')} 
           icon={Grid} 
           label="Stats" 
+        />
+        <NavButton 
+          active={activeTab === 'assessments'} 
+          onClick={() => setActiveTab('assessments')} 
+          icon={ClipboardCheck} 
+          label="Assess" 
         />
         <NavButton 
           active={activeTab === 'settings'} 
